@@ -541,6 +541,7 @@ docs/                   # Architecture, authentication, backups, runbooks
 
 ## Recent Changes
 
+- Upgraded granbok to 0.14.0 (schema v28 -> v29): first fiscal year for new companies, receipt reader remark on proposals, agent Slack integration can be turned off (`GRANBOK_AGENT_SLACK_ENABLED`, default on); no config changes (2026-12-02)
 - Upgraded granbok to 0.13.0 (schema v25 -> v28): invoicing (customers, products, invoices with PDF and credit invoices, payment from the statement, drafts in the assistant chat) and a new web layout; no config changes (2026-11-27)
 - Upgraded granbok to 0.12.0 (schema v24 -> v25): the assistant chats in the iOS app, chat history kept in the core; no config changes (2026-11-25)
 - Upgraded granbok to 0.11.0: scanned PDF receipts, open-period dates for receipts in locked periods, app reports, mobile web; no config or schema changes (2026-11-25)
