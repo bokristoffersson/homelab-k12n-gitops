@@ -96,5 +96,12 @@ data:
       - hostname: gasa.k12n.com
         service: http://traefik.traefik.svc.cluster.local:80
 
+      # Minecraft (raw TCP). A normal Minecraft client cannot connect to a tunnel
+      # hostname: the player runs
+      #   cloudflared access tcp --hostname mc.k12n.com --url localhost:25565
+      # and connects to localhost. The server whitelist and online-mode still apply.
+      - hostname: mc.k12n.com
+        service: tcp://minecraft.minecraft.svc.cluster.local:25565
+
       # Catch-all rule (required)
       - service: http_status:404
