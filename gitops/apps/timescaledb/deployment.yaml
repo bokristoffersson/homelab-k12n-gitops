@@ -1,6 +1,6 @@
 ---
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: timescaledb
   namespace: timescaledb
@@ -9,8 +9,10 @@ metadata:
     backstage.io/kubernetes-id: timescaledb
 spec:
   replicas: 1
-  strategy:
-    type: Recreate
+  # StatefulSet, not Deployment: a replacement pod is only created once the old
+  # pod is fully gone, so two postmasters never share the RWO volume (on
+  # 2026-12-04 a Deployment started a second one next to the old pod).
+  serviceName: timescaledb
   selector:
     matchLabels:
       app: timescaledb
