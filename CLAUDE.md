@@ -541,6 +541,7 @@ docs/                   # Architecture, authentication, backups, runbooks
 
 ## Recent Changes
 
+- Database workloads (granbok, gasa, homelab-settings, backstage postgres and timescaledb) moved from Deployment to StatefulSet, so a replacement pod never starts while the old one still uses the RWO volume. Use `statefulset/<name>` (pod `<name>-0`) instead of `deploy/<name>` (2026-12-08)
 - Incident 2026-12-04..08: after an m720q power loss, kernel 7.0.0-44 plus Ubuntu's `kernel.apparmor_restrict_unprivileged_unconfined=1` blocked signals inside containers, so granbok and gasa PostgreSQL hung for 3.5 days. Fix on the hosts (not in Git): `/etc/sysctl.d/99-k3s-apparmor-containers.conf` sets it to 0 on m720q and pi0. **Not on pi1**: there it caused a kernel oops reboot loop (homelab-settings DB restored from backup), so pi1 stays at 1 with its kernel packages on `apt-mark hold` until the oops is understood. Added the `DatabaseDown` alert and set pihole to `Recreate` (2026-12-08)
 - Upgraded granbok to 0.14.0 (schema v28 -> v29): first fiscal year for new companies, receipt reader remark on proposals, agent Slack integration can be turned off (`GRANBOK_AGENT_SLACK_ENABLED`, default on); no config changes (2026-12-02)
 - Upgraded granbok to 0.13.0 (schema v25 -> v28): invoicing (customers, products, invoices with PDF and credit invoices, payment from the statement, drafts in the assistant chat) and a new web layout; no config changes (2026-11-27)

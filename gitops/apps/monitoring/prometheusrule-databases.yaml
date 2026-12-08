@@ -3,7 +3,7 @@
 # for 3.5 days: only the generic KubeDeploymentReplicasMismatch and
 # KubePodCrashLooping warnings fired, and the outage was noticed through the
 # granbok backup alerts. A database deployment scaled to 0 on purpose
-# (maintenance) does not fire.
+# (maintenance) does not fire. The databases run as StatefulSets.
 # Picked up by Prometheus via ruleSelectorNilUsesHelmValues: false and routed
 # to Slack by Alertmanager (warning/critical hit the default slack receiver).
 apiVersion: monitoring.coreos.com/v1
@@ -17,12 +17,12 @@ spec:
       rules:
         - alert: DatabaseDown
           expr: |
-            max by (namespace, deployment) (kube_deployment_status_replicas_available{deployment=~"postgres|backstage-postgres|timescaledb"}) == 0
-            and on (namespace, deployment)
-            max by (namespace, deployment) (kube_deployment_spec_replicas{deployment=~"postgres|backstage-postgres|timescaledb"}) > 0
+            max by (namespace, statefulset) (kube_statefulset_status_replicas_ready{statefulset=~"postgres|backstage-postgres|timescaledb"}) == 0
+            and on (namespace, statefulset)
+            max by (namespace, statefulset) (kube_statefulset_replicas{statefulset=~"postgres|backstage-postgres|timescaledb"}) > 0
           for: 10m
           labels:
             severity: critical
           annotations:
-            summary: "Database {{ $labels.namespace }}/{{ $labels.deployment }} is down"
-            description: "{{ $labels.namespace }}/{{ $labels.deployment }} has had no ready pod for 10 minutes. Check the pod logs; the services and backups that use it are failing too."
+            summary: "Database {{ $labels.namespace }}/{{ $labels.statefulset }} is down"
+            description: "{{ $labels.namespace }}/{{ $labels.statefulset }} has had no ready pod for 10 minutes. Check the pod logs; the services and backups that use it are failing too."

@@ -37,7 +37,7 @@ aggregates. See [Schema](schema.md).
 ## Access
 
 ```bash
-kubectl exec -it -n timescaledb deployment/timescaledb -- psql -U postgres -d telemetry
+kubectl exec -it -n timescaledb statefulset/timescaledb -- psql -U postgres -d telemetry
 ```
 
 Use this to look, not to change. Schema changes go through migrations.

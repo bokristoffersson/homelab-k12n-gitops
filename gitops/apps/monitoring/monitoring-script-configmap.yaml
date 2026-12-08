@@ -90,7 +90,7 @@ data:
       local key="$1" table="$2" column="$3" threshold="$4" severity="$5" label="$6"
       local age
       echo "Checking $label data freshness..."
-      age=$(kubectl exec -n timescaledb deployment/timescaledb -- \
+      age=$(kubectl exec -n timescaledb statefulset/timescaledb -- \
         psql -U postgres -d telemetry -tAc \
         "SELECT COALESCE(EXTRACT(EPOCH FROM (NOW() - MAX($column)))::bigint, 999999) FROM $table;" 2>/dev/null)
       case "$age" in
@@ -155,7 +155,7 @@ data:
     # after every publish retry and confirmation-timeout republish is
     # exhausted, so any failed row means a device never applied a command.
     echo "Checking failed device commands..."
-    FAILED_CMDS=$(kubectl exec -n homelab-settings deployment/postgres -- \
+    FAILED_CMDS=$(kubectl exec -n homelab-settings statefulset/postgres -- \
       psql -U postgres -d homelab_settings -tAc \
       "SELECT COUNT(*) FROM outbox WHERE status = 'failed' AND created_at > NOW() - INTERVAL '24 hours';" 2>/dev/null)
 

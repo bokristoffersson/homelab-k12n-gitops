@@ -1,6 +1,6 @@
 ---
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: postgres
   namespace: gasa
@@ -9,8 +9,10 @@ spec:
   selector:
     matchLabels:
       app: postgres
-  strategy:
-    type: Recreate
+  # StatefulSet, not Deployment: a replacement pod is only created once the old
+  # pod is fully gone, so two postmasters never share the RWO volume (on
+  # 2026-12-04 a Deployment started a second one next to the old pod).
+  serviceName: postgres
   template:
     metadata:
       labels:
