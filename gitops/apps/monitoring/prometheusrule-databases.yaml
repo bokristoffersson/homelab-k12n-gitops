@@ -1,0 +1,28 @@
+# One clear alert when a database is unavailable. On 2026-12-04 the granbok and
+# gasa PostgreSQL pods stopped serving after an m720q power loss and stayed down
+# for 3.5 days: only the generic KubeDeploymentReplicasMismatch and
+# KubePodCrashLooping warnings fired, and the outage was noticed through the
+# granbok backup alerts. A database deployment scaled to 0 on purpose
+# (maintenance) does not fire.
+# Picked up by Prometheus via ruleSelectorNilUsesHelmValues: false and routed
+# to Slack by Alertmanager (warning/critical hit the default slack receiver).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: homelab-databases
+  namespace: monitoring
+spec:
+  groups:
+    - name: databases
+      rules:
+        - alert: DatabaseDown
+          expr: |
+            max by (namespace, deployment) (kube_deployment_status_replicas_available{deployment=~"postgres|backstage-postgres|timescaledb"}) == 0
+            and on (namespace, deployment)
+            max by (namespace, deployment) (kube_deployment_spec_replicas{deployment=~"postgres|backstage-postgres|timescaledb"}) > 0
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Database {{ $labels.namespace }}/{{ $labels.deployment }} is down"
+            description: "{{ $labels.namespace }}/{{ $labels.deployment }} has had no ready pod for 10 minutes. Check the pod logs; the services and backups that use it are failing too."
