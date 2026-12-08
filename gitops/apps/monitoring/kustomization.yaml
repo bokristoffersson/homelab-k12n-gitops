@@ -12,3 +12,4 @@ resources:
   - cronjob.yaml
   - flux-podmonitor.yaml
   - prometheusrule-node-thermal.yaml
+  - prometheusrule-databases.yaml

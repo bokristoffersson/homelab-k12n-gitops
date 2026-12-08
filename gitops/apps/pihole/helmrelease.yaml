@@ -24,6 +24,9 @@ spec:
       tag: "2025.11.1"
 
     replicaCount: 1
+    # The data PVC is RWO: a rolling update would start the new pod next to the
+    # old one on the same node, with both using the same volume.
+    strategyType: Recreate
 
     # DNS Service - LoadBalancer
     serviceDns:
