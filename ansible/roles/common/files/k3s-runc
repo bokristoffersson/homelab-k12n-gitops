@@ -1,0 +1,16 @@
+# Same as Ubuntu's /etc/apparmor.d/runc, for the runc that k3s ships.
+# Without a named profile, k3s's runc counts as "unprivileged unconfined" under
+# kernel.apparmor_restrict_unprivileged_unconfined=1, so the kernel stacks every
+# container profile (cri-containerd.apparmor.d//&unconfined) and blocks signals
+# between processes in the same container. Added 2026-12-08 (homelab incident).
+
+abi <abi/5.0>,
+include <tunables/global>
+
+profile k3s-runc /var/lib/rancher/k3s/data/*/bin/runc flags=(unconfined) {
+  userns,
+  @{exec_path} mr,
+
+  # Site-specific additions and overrides. See local/README for details.
+  include if exists <local/k3s-runc>
+}

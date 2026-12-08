@@ -124,3 +124,19 @@
   loop: "{{ common_kernel_sysctls | dict2items }}"
   loop_control:
     label: "{{ item.key }}"
+
+# --- AppArmor profile for the runc that k3s ships ---
+# Ubuntu's /etc/apparmor.d/runc only covers /usr/{bin,sbin}/runc. Without a
+# named profile, k3s's own runc counts as "unprivileged unconfined" under
+# kernel.apparmor_restrict_unprivileged_unconfined=1 (Ubuntu default), so the
+# kernel stacks every container profile and blocks signals between processes
+# in the same container (PostgreSQL hung on 2026-12-04). This profile only
+# names runc; it grants nothing new.
+- name: Install AppArmor profile for k3s runc
+  ansible.builtin.copy:
+    src: k3s-runc
+    dest: /etc/apparmor.d/k3s-runc
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload k3s-runc AppArmor profile
