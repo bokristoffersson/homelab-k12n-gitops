@@ -9,9 +9,9 @@ This is a Kubernetes homelab managed with GitOps using FluxCD. The infrastructur
 - **Cluster Type**: k3s (embedded etcd, CIS-hardened: secrets-encryption, protect-kernel-defaults, audit log, PSA baseline)
 - **Nodes** (static IPs; the box has no mDNS, so always use IPs):
   - `m720q` — 192.168.50.212, amd64, control-plane + etcd; **primary Longhorn storage node** (1 TB NVMe at `/var/lib/longhorn`)
-  - `pi0` — 192.168.50.210, arm64, agent (Pi4; compute-only — excluded from Longhorn as it runs off an SD card. Homebridge is pinned here for HomeKit.)
+  - `pi0` — 192.168.50.210, arm64, agent (Pi4; compute-only — excluded from Longhorn as it runs off an SD card (Longhorn node CR `allowScheduling: false`, set by hand after a rejoin). Homebridge is pinned here for HomeKit.)
   - `pi1` — 192.168.50.211, arm64, agent (Pi5; NVMe — second Longhorn storage node + runs Prometheus).
-    Runs **Ubuntu 24.04 LTS** (kernel 6.8 raspi), not 26.04: the 26.04 raspi stack oopses on this Pi 5 (see Recent Changes).
+  Both Pis run **Ubuntu 24.04 LTS** (kernel 6.8 raspi), m720q runs 26.04: the 26.04 raspi stack oopses on the Pi 5 (see Recent Changes).
 
   **Longhorn storage nodes: `m720q` + `pi1`** (default replica count 2; `pi0` excluded). A `longhorn` PVC attaches to a pod on any node — the engine runs with the pod and reaches replicas over the network — so a Longhorn PVC is compatible with a `nodeSelector` pin to `m720q` (it keeps a local replica there plus a redundant copy on `pi1`).
 - **Architecture**: multi-arch (amd64 + arm64) — workload images MUST build for both so they can schedule on any node
@@ -542,6 +542,7 @@ docs/                   # Architecture, authentication, backups, runbooks
 
 ## Recent Changes
 
+- pi0 reinstalled with Ubuntu 24.04.5 LTS (new SD card, written from pi1's card slot with cloud-init for static .210; the old 26.04 card is kept as fallback) so both Pis run the same OS. Pods started before the k3s-runc AppArmor profile was installed (2026-12-08 ~20:25 UTC) cannot be stopped by runc (`unable to signal init: permission denied`) and hang in Terminating until the node reboots; pi0's did, and m720q still runs ~70 such containers. On a fresh Pi, the first Ansible run can stall on apt while first-boot jobs hold the lock, and SSH multiplexing dropped during the ufw tasks; `ANSIBLE_SSH_ARGS="-o ControlMaster=no"` got through (2026-12-15)
 - pi1 reinstalled with Ubuntu 24.04.5 LTS on NVMe and rejoined as agent. Bisection on the same hardware: Ubuntu 26.04 raspi (7.0) oopsed on ~9 of 10 boots; Raspberry Pi OS 13 (6.18) from SD with and without the NVMe, and Ubuntu 24.04.5 (6.8.0-1064-raspi) from SD with the NVMe, each survived 5/5 boots. A new PSU changed nothing. So the trigger is Ubuntu 26.04's raspi stack on the Pi 5, not the hardware. The k3s-runc AppArmor profile now uses `abi/4.0` without `@{exec_path}` so it loads on 24.04 too. Do not upgrade pi1 to 26.04 until that is fixed (2026-12-13)
 - pi1 (Pi 5) hits a kernel oops (write to `ffff000000000000`) 1-3 min after most boots, on every kernel tried (7.0.0-1009, -1017, -1024 raspi) and regardless of the AppArmor sysctl or k3s (it also crashes with k3s disabled). A boot that survives that window stays up for days, which is why 1009 first looked like a fix. pi0 is not affected. Suspected hardware or a boot-time race on pi1 (NVMe/PCIe, board, power supply); under investigation. pi1 is cordoned and powered off since 2026-12-11, so Longhorn volumes run on m720q's copy only (degraded). Only 7.0.0-1009-raspi is installed on pi1 and the `linux-raspi` meta packages are removed, so it gets no automatic kernel upgrades (2026-12-11)
 - Database workloads (granbok, gasa, homelab-settings, backstage postgres and timescaledb) moved from Deployment to StatefulSet, so a replacement pod never starts while the old one still uses the RWO volume. Use `statefulset/<name>` (pod `<name>-0`) instead of `deploy/<name>` (2026-12-08)
