@@ -1,16 +1,24 @@
-# Same as Ubuntu's /etc/apparmor.d/runc, for the runc that k3s ships.
+# Replaces Ubuntu's /etc/apparmor.d/runc (disabled by the common role) so the
+# runc that k3s ships gets the same profile as the system runc.
+#
 # Without a named profile, k3s's runc counts as "unprivileged unconfined" under
 # kernel.apparmor_restrict_unprivileged_unconfined=1, so the kernel stacks every
 # container profile (cri-containerd.apparmor.d//&unconfined) and blocks signals
-# between processes in the same container. Added 2026-12-08 (homelab incident).
-# abi 4.0 and no @{exec_path} rule so it also loads on Ubuntu 24.04 (pi1).
+# between processes in the same container (2026-12-08 incident).
+#
+# The profile must be NAMED runc: containerd's container profile only accepts
+# signals from peers named unconfined or runc. A profile named k3s-runc (the
+# first fix) made runc unable to stop any container ("unable to signal init:
+# permission denied", pods stuck in Terminating) - found 2026-12-15.
+#
+# abi 4.0 and no @{exec_path} rule so it loads on Ubuntu 24.04 too.
 
 abi <abi/4.0>,
 include <tunables/global>
 
-profile k3s-runc /var/lib/rancher/k3s/data/*/bin/runc flags=(unconfined) {
+profile runc /{usr/bin,usr/sbin,var/lib/rancher/k3s/data/*/bin}/runc flags=(unconfined) {
   userns,
 
   # Site-specific additions and overrides. See local/README for details.
-  include if exists <local/k3s-runc>
+  include if exists <local/runc>
 }

@@ -4,6 +4,15 @@
     name: ssh
     state: restarted
 
+# Loads the profile named runc (replacing Ubuntu's in the kernel) and removes
+# the profile named k3s-runc that the first version of the file loaded.
 - name: Reload k3s-runc AppArmor profile
-  ansible.builtin.command: apparmor_parser -r /etc/apparmor.d/k3s-runc
+  ansible.builtin.shell: |
+    set -e
+    apparmor_parser -r /etc/apparmor.d/k3s-runc
+    if grep -q '^k3s-runc ' /sys/kernel/security/apparmor/profiles; then
+      echo -n k3s-runc > /sys/kernel/security/apparmor/.remove
+    fi
+  args:
+    executable: /bin/bash
   changed_when: true
