@@ -64,10 +64,18 @@ spec:
       passwordKey: password
 
     # Persistence with Longhorn
+    # The query log (pihole-FTL.db) filled 1Gi: ~1.1M queries/week for 91 days
+    # (the default retention) is ~900 MB. 2Gi plus 30 days leaves room; SQLite
+    # reuses the freed pages, so the file stops growing.
     persistentVolumeClaim:
       enabled: true
       storageClassName: longhorn
-      size: "1Gi"
+      size: "2Gi"
+
+    # Rendered as FTLCONF_database_maxDBdays. Longer-term stats are in
+    # Prometheus via the pihole-exporter sidecar.
+    ftl:
+      database_maxDBdays: "30"
 
     # Resources for Raspberry Pi
     resources:
