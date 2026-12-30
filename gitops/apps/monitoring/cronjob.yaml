@@ -15,6 +15,9 @@ spec:
       # Failed one cannot keep KubeJobFailed firing for weeks.
       backoffLimit: 2
       ttlSecondsAfterFinished: 172800
+      # With concurrencyPolicy Forbid, one hung run blocks every later run (and
+      # the healthchecks.io ping). A normal run takes well under a minute.
+      activeDeadlineSeconds: 600
       template:
         metadata:
           labels:
@@ -24,13 +27,12 @@ spec:
           restartPolicy: OnFailure
           containers:
             - name: health-check
+              # alpine/k8s already ships curl, kubectl and awk; installing
+              # packages at runtime hung for 8 days on a network blip (2026-12-21).
               image: alpine/k8s:1.30.7
               command:
                 - /bin/sh
-                - -c
-                - |
-                  apk add --no-cache curl
-                  sh /scripts/check-health.sh
+                - /scripts/check-health.sh
               env:
                 - name: SLACK_WEBHOOK_URL
                   valueFrom:
